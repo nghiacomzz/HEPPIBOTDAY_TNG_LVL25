@@ -1355,7 +1355,7 @@
       position: absolute;
       bottom: 14px;
       left: 50%;
-      width: 140px;
+      width: 112px;
       height: 22px;
       border-radius: 999px;
       background: linear-gradient(90deg, #00f0ff, #ff2a85);
@@ -1635,7 +1635,7 @@
           <span class="rule-pill">💩 Pịa: +10đ</span>
           <span class="rule-pill">🤡 Chúa Hề: +15đ</span>
           <span class="rule-pill">✌️😭 𝓼𝓸𝓷: +25đ</span>
-          <span class="rule-pill bad">🥀 Ngu: -15đ (Né gấp!)</span>
+          <span class="rule-pill bad">🥀 Ngu: -100đ (Né gấp!)</span>
         </div>
 
         <div class="game-hud">
@@ -2179,7 +2179,7 @@
       { emoji: '💩', points: 10, color: '#22c55e', weight: 40 },
       { emoji: '🤡', points: 15, color: '#00f0ff', weight: 25 },
       { emoji: '✌️😭 𝓼𝓸𝓷', points: 25, color: '#ffd700', weight: 15 },
-      { emoji: '🥀', points: -15, color: '#ef4444', weight: 20 }
+      { emoji: '🥀', points: -100, color: '#ef4444', weight: 20 }
     ];
 
     let gameScore = 0;
@@ -2217,8 +2217,7 @@
       if (!catcher) {
         catcher = document.createElement('div');
         catcher.id = 'game-catcher';
-        catcher.className = 'game-catcher';
-        catcher.textContent = 'HỨNG';
+        catcher.className = 'game-catcher';  
         gameArena.appendChild(catcher);
 
         const initX = Math.max(6, (gameArena.clientWidth - (catcher.offsetWidth || 112)) / 2);
