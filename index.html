@@ -2095,10 +2095,10 @@
     const bestEl = document.getElementById('game-best');
 
     const GAME_ITEMS = [
-      { emoji: '🎂', points: 10, color: '#22c55e', weight: 40 },
-      { emoji: '🎁', points: 15, color: '#00f0ff', weight: 25 },
-      { emoji: '👑', points: 25, color: '#ffd700', weight: 15 },
-      { emoji: '⏰', points: -15, color: '#ef4444', weight: 20 }
+      { emoji: '💩', points: 10, color: '#22c55e', weight: 40 },
+      { emoji: '🤡', points: 15, color: '#00f0ff', weight: 25 },
+      { emoji: '✌️😭 𝓼𝓸𝓷', points: 25, color: '#ffd700', weight: 15 },
+      { emoji: '🥀', points: -15, color: '#ef4444', weight: 20 }
     ];
 
     let gameScore = 0;
@@ -2197,13 +2197,13 @@
 
       gameMsgTitle.textContent = isNewRecord
         ? `🏆 KỶ LỤC MỚI: ${gameScore} ĐIỂM!`
-        : `🎉 Hết giờ! Bạn đạt ${gameScore} điểm`;
+        : `🎉 Hết giờ! Mày chỉ được ${gameScore} điểm thôi`;
       gameMsgSub.textContent =
         gameScore >= 200
-          ? 'Tốc độ tay đỉnh nóc kịch trần! Nhân phẩm tuổi 25 đạt mức tối đa!'
+          ? 'Rùa đéo chịu đc! '
           : gameScore >= 100
-          ? 'Khá khẩm đấy! Né deadline mượt phết!'
-          : 'Bị deadline dí hơi nhiều rồi, bấm chơi lại để gỡ gạc nhân phẩm nha!';
+          ? 'RA GÌ ĐẤY NHỂ'
+          : 'Chơi ngu vcl, bấm chơi lại đi cu!';
       startGameBtn.textContent = '🔄 Chơi Lại (20s)';
       gameOverlay.classList.remove('hidden');
     }
