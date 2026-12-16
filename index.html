@@ -1728,86 +1728,40 @@
     document.getElementById('nav-fireworks-btn').addEventListener('click', () => launchFireworksBurst(6));
     document.getElementById('confetti-btn').addEventListener('click', () => launchConfetti(110));
 
-    /* =====================================================================
-       4. NHẠC NỀN WEB AUDIO API (2 GIAI ĐIỆU TỰ ĐỘNG KHÔNG CẦN FILE MP3)
+   /* =====================================================================
+       4. NHẠC NỀN TỰ THÊM (FILE MP3)
        ===================================================================== */
+    // Sửa tên bài hát và đường dẫn file mp3 tại đây (nếu chỉ có 1 bài thì xóa dòng thứ 2)
     const TRACKS = [
-      {
-        name: 'Happy Birthday',
-        wave: 'triangle',
-        tempo: 130,
-        notes: [
-          [261.63, 0.75], [261.63, 0.25], [293.66, 1], [261.63, 1], [349.23, 1], [329.63, 2],
-          [261.63, 0.75], [261.63, 0.25], [293.66, 1], [261.63, 1], [392.00, 1], [349.23, 2],
-          [261.63, 0.75], [261.63, 0.25], [523.25, 1], [440.00, 1], [349.23, 1], [329.63, 1], [293.66, 1.5],
-          [466.16, 0.75], [466.16, 0.25], [440.00, 1], [349.23, 1], [392.00, 1], [349.23, 2]
-        ]
-      },
-      {
-        name: 'Neon Party Beat',
-        wave: 'sawtooth',
-        tempo: 155,
-        notes: [
-          [329.63, 0.5], [392.00, 0.5], [523.25, 0.5], [392.00, 0.5],
-          [440.00, 0.5], [523.25, 0.5], [587.33, 1],
-          [523.25, 0.5], [493.88, 0.5], [440.00, 0.5], [392.00, 0.5],
-          [329.63, 0.5], [392.00, 0.5], [523.25, 1]
-        ]
-      }
+      { name: 'Happy Birthday', src: './nhac1.mp3' },
+      { name: 'Nhạc Quẩy Tiệc', src: './nhac2.mp3' }
     ];
 
-    let audioCtx = null;
     let isMusicPlaying = false;
     let currentTrackIdx = 0;
-    let noteIndex = 0;
-    let musicTimer = null;
+
+    const bgAudio = new Audio(TRACKS[0].src);
+    bgAudio.loop = true;
+    bgAudio.volume = 0.7;
 
     const navMusicBtn = document.getElementById('nav-music-btn');
     const switchTrackBtn = document.getElementById('switch-track-btn');
 
-    function playNextNote() {
-      if (!isMusicPlaying) return;
-      const track = TRACKS[currentTrackIdx];
-      const [freq, beats] = track.notes[noteIndex];
-      const duration = (60 / track.tempo) * beats;
-
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = track.wave;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-      const volume = track.wave === 'sawtooth' ? 0.05 : 0.14;
-      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(volume, audioCtx.currentTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration * 0.92);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-
-      noteIndex = (noteIndex + 1) % track.notes.length;
-      musicTimer = setTimeout(playNextNote, duration * 1000);
-    }
+    switchTrackBtn.textContent = `🎶 Đổi Nhạc: ${TRACKS[0].name}`;
 
     function startMusic() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      clearTimeout(musicTimer);
-      isMusicPlaying = true;
-      noteIndex = 0;
-      navMusicBtn.textContent = '🎵 Nhạc: Bật';
-      navMusicBtn.classList.add('btn-neon-cyan');
-      playNextNote();
+      bgAudio.play().then(() => {
+        isMusicPlaying = true;
+        navMusicBtn.textContent = '🎵 Nhạc: Bật';
+        navMusicBtn.classList.add('btn-neon-cyan');
+      }).catch((err) => {
+        console.warn('Không phát được nhạc:', err);
+      });
     }
 
     function stopMusic() {
+      bgAudio.pause();
       isMusicPlaying = false;
-      clearTimeout(musicTimer);
       navMusicBtn.textContent = '🎵 Nhạc: Tắt';
       navMusicBtn.classList.remove('btn-neon-cyan');
     }
@@ -1819,6 +1773,8 @@
 
     switchTrackBtn.addEventListener('click', () => {
       currentTrackIdx = (currentTrackIdx + 1) % TRACKS.length;
+      bgAudio.src = TRACKS[currentTrackIdx].src;
+      bgAudio.currentTime = 0;
       switchTrackBtn.textContent = `🎶 Đổi Nhạc: ${TRACKS[currentTrackIdx].name}`;
       startMusic();
     });
