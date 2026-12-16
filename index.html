@@ -1322,6 +1322,26 @@
         width: 100% !important;
       }
     }
+  /* === ẢNH MẶT BẠN BÈ MỜ BAY Ở NỀN === */
+    #floating-faces {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none; /* Đảm bảo chuột và ngón tay bấm xuyên qua thoải mái */
+    }
+
+    .floating-face {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: auto;
+      opacity: 0.32; /* Độ mờ vừa đủ thấy mặt mà không làm chói chữ */
+      filter: blur(0.8px) drop-shadow(0 0 12px rgba(0, 240, 255, 0.35));
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      will-change: transform;
+    }
   </style>
 </head>
 <body>
@@ -1333,6 +1353,7 @@
     </video>
     <canvas id="vj-canvas"></canvas>
     <div class="vj-dim-overlay"></div>
+    <div id="floating-faces"></div>
   </div>
 
   <!-- NAVBAR -->
@@ -2563,7 +2584,101 @@
       }
 
       requestAnimationFrame(drawVJ);
-    })();    
+    })();
+    /* =====================================================================
+       12. ẢNH MẶT BẠN BÈ MỜ BAY & XOAY QUANH NỀN
+       ===================================================================== */
+    (function initFloatingFaces() {
+      // Khai báo đúng tên các file ảnh mặt bạn đã tải lên GitHub (thêm/bớt dòng tùy ý)
+      const FRIEND_FACES = [
+        './face1.png',
+        './face2.png',
+        './face3.png'
+      ];
+
+      // Tổng số mặt bay cùng lúc (điện thoại tự giảm cho thoáng màn hình)
+      const TOTAL_FACES = window.innerWidth < 680 ? 6 : 11;
+
+      const container = document.getElementById('floating-faces');
+      const backdrop = document.getElementById('vj-backdrop');
+      if (!container || FRIEND_FACES.length === 0) return;
+
+      const items = [];
+
+      for (let i = 0; i < TOTAL_FACES; i++) {
+        const src = FRIEND_FACES[i % FRIEND_FACES.length];
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = '';
+        img.draggable = false;
+        img.className = 'floating-face';
+
+        const size = (window.innerWidth < 680 ? 58 : 78) + Math.random() * 44;
+        img.style.width = `${size}px`;
+
+        const item = {
+          el: img,
+          size,
+          x: Math.random() * Math.max(50, window.innerWidth - size),
+          y: Math.random() * Math.max(50, window.innerHeight - size),
+          vx: (35 + Math.random() * 40) * (Math.random() < 0.5 ? 1 : -1),
+          vy: (35 + Math.random() * 40) * (Math.random() < 0.5 ? 1 : -1),
+          rot: Math.random() * 360,
+          vRot: (15 + Math.random() * 30) * (Math.random() < 0.5 ? 1 : -1),
+          alive: true
+        };
+
+        // Tự ẩn nếu file ảnh chưa có trên GitHub để không hiện khung ảnh lỗi
+        img.onerror = () => {
+          item.alive = false;
+          img.remove();
+        };
+
+        container.appendChild(img);
+        items.push(item);
+      }
+
+      let lastTime = performance.now();
+      function animateFaces(now) {
+        requestAnimationFrame(animateFaces);
+        const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+        lastTime = now;
+
+        if (backdrop && backdrop.classList.contains('vj-off')) return;
+
+        const maxW = window.innerWidth;
+        const maxH = window.innerHeight;
+
+        for (let i = 0; i < items.length; i++) {
+          const f = items[i];
+          if (!f.alive) continue;
+
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.rot += f.vRot * dt;
+
+          if (f.x <= 0) {
+            f.x = 0;
+            f.vx = Math.abs(f.vx);
+          } else if (f.x + f.size >= maxW) {
+            f.x = maxW - f.size;
+            f.vx = -Math.abs(f.vx);
+          }
+
+          if (f.y <= 0) {
+            f.y = 0;
+            f.vy = Math.abs(f.vy);
+          } else if (f.y + f.size >= maxH) {
+            f.y = maxH - f.size;
+            f.vy = -Math.abs(f.vy);
+          }
+
+          f.el.style.transform = `translate3d(${f.x}px, ${f.y}px, 0) rotate(${f.rot}deg)`;
+        }
+      }
+
+      requestAnimationFrame(animateFaces);
+    })();
   </script>
 </body>
 </html>
