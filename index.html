@@ -1224,10 +1224,67 @@
         height: 310px;
       }
     }
+/* === NỀN ĐỘNG VJ LOOP & ĐÈN QUẨY TIỆC === */
+    #vj-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    #vj-backdrop.vj-off {
+      opacity: 0;
+    }
+
+    #bg-vj-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      filter: saturate(1.25) contrast(1.08);
+      transition: opacity 0.6s ease;
+    }
+
+    #vj-backdrop.has-video #bg-vj-video {
+      opacity: 0.72;
+    }
+
+    #vj-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      mix-blend-mode: screen;
+    }
+
+    /* Lớp phủ tối nhẹ để chữ luôn nổi và dễ đọc trên nền video */
+    .vj-dim-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(7, 7, 18, 0.35), rgba(5, 5, 14, 0.78));
+    }
+
+    /* Giữ toàn bộ nội dung nổi lên trên nền động */
+    main, footer {
+      position: relative;
+      z-index: 1;
+    }    
   </style>
 </head>
 <body>
   <canvas id="fx-canvas"></canvas>
+  <!-- NỀN ĐỘNG VJ LOOP & VIDEO -->
+  <div id="vj-backdrop">
+    <video id="bg-vj-video" autoplay loop muted playsinline>
+      <source src="./bg.mp4" type="video/mp4" />
+    </video>
+    <canvas id="vj-canvas"></canvas>
+    <div class="vj-dim-overlay"></div>
+  </div>
 
   <!-- NAVBAR -->
   <header class="navbar">
@@ -1245,6 +1302,7 @@
 
       <div class="nav-actions">
         <button id="nav-music-btn" class="btn btn-sm" type="button">🎵 Nhạc: Tắt</button>
+        <button id="nav-vj-btn" class="btn btn-sm btn-neon-cyan" type="button">🪩 Quẩy: Cháy</button>
         <button id="nav-fireworks-btn" class="btn btn-sm btn-neon-pink" type="button">🎆 Pháo Hoa</button>
       </div>
     </div>
@@ -2241,6 +2299,167 @@
     window.addEventListener('load', () => {
       setTimeout(() => launchFireworksBurst(3), 500);
     });
+/* =====================================================================
+       11. NỀN ĐỘNG VJ LOOP + LASER + CHỚP ĐÈN QUẨY TIỆC
+       ===================================================================== */
+    (function initVJStage() {
+      const backdrop = document.getElementById('vj-backdrop');
+      const bgVideo = document.getElementById('bg-vj-video');
+      const vjCanvas = document.getElementById('vj-canvas');
+      const vjBtn = document.getElementById('nav-vj-btn');
+      if (!backdrop || !vjCanvas) return;
+
+      const vCtx = vjCanvas.getContext('2d');
+      let vjMode = 0; // 0: Cháy (VJ + laser + chớp), 1: Dịu (không chớp), 2: Tắt
+      let hasVideo = false;
+      let startTime = performance.now();
+
+      function resizeVJ() {
+        vjCanvas.width = window.innerWidth;
+        vjCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeVJ);
+      resizeVJ();
+
+      // Tự nhận diện nếu bạn đã upload file bg.mp4 lên GitHub
+      bgVideo.addEventListener('loadeddata', () => {
+        hasVideo = true;
+        backdrop.classList.add('has-video');
+        bgVideo.play().catch(() => {});
+      });
+
+      // Fallback phát video trên iPhone/Safari sau cú chạm đầu tiên
+      document.addEventListener('pointerdown', () => {
+        if (hasVideo && vjMode !== 2 && bgVideo.paused) {
+          bgVideo.play().catch(() => {});
+        }
+      }, { once: true });
+
+      if (vjBtn) {
+        vjBtn.addEventListener('click', () => {
+          vjMode = (vjMode + 1) % 3;
+          if (vjMode === 0) {
+            vjBtn.textContent = '🪩 Quẩy: Cháy';
+            backdrop.classList.remove('vj-off');
+            if (hasVideo) bgVideo.play().catch(() => {});
+          } else if (vjMode === 1) {
+            vjBtn.textContent = '🪩 Quẩy: Dịu';
+            backdrop.classList.remove('vj-off');
+            if (hasVideo) bgVideo.play().catch(() => {});
+          } else {
+            vjBtn.textContent = '🪩 Quẩy: Tắt';
+            backdrop.classList.add('vj-off');
+            if (hasVideo) bgVideo.pause();
+          }
+        });
+      }
+
+      const CLUB_COLORS = [
+        [255, 42, 133],  // Neon Pink
+        [0, 240, 255],   // Neon Cyan
+        [168, 85, 247],  // Neon Purple
+        [255, 215, 0],   // Gold
+        [34, 197, 94]    // Neon Green
+      ];
+
+      function drawVJ(now) {
+        requestAnimationFrame(drawVJ);
+        if (vjMode === 2) return;
+
+        const w = vjCanvas.width;
+        const h = vjCanvas.height;
+        const t = (now - startTime) / 1000;
+        const musicActive = typeof isMusicPlaying !== 'undefined' && isMusicPlaying;
+        const bpm = musicActive ? 132 : 112;
+        const beatPhase = ((t * bpm) / 60) % 1;
+        const beatPulse = Math.pow(1 - beatPhase, 3.2); // Đập mạnh đúng nhịp bass
+
+        vCtx.clearRect(0, 0, w, h);
+
+        // 1. Ánh đèn chớp nền (Strobe & Color Wash) — chỉ chạy ở chế độ Cháy
+        if (vjMode === 0) {
+          const cIdx = Math.floor((t * bpm) / 60) % CLUB_COLORS.length;
+          const [r, g, b] = CLUB_COLORS[cIdx];
+          const washAlpha = (hasVideo ? 0.14 : 0.22) * beatPulse;
+          const rad = vCtx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, Math.max(w, h) * 0.75);
+          rad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${washAlpha})`);
+          rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          vCtx.fillStyle = rad;
+          vCtx.fillRect(0, 0, w, h);
+        }
+
+        // 2. Đường hầm VJ Loop (chỉ vẽ đậm khi chưa có file bg.mp4)
+        if (!hasVideo) {
+          const cx = w * 0.5;
+          const cy = h * 0.45;
+          const maxR = Math.hypot(w, h) * 0.65;
+          const ringCount = 9;
+          const speed = musicActive ? 0.55 : 0.32;
+
+          for (let i = 0; i < ringCount; i++) {
+            const p = ((t * speed) + i / ringCount) % 1;
+            const radius = Math.pow(p, 2.2) * maxR;
+            const alpha = Math.sin(p * Math.PI) * (vjMode === 0 ? 0.42 : 0.22);
+            const [r, g, b] = CLUB_COLORS[i % CLUB_COLORS.length];
+
+            vCtx.save();
+            vCtx.translate(cx, cy);
+            vCtx.rotate(t * 0.25 * (i % 2 === 0 ? 1 : -1) + p * 1.4);
+            vCtx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            vCtx.lineWidth = 1.5 + p * 3.5 + (vjMode === 0 ? beatPulse * 2 : 0);
+
+            // Vẽ đa giác 6 cạnh xoay kiểu VJ Club
+            vCtx.beginPath();
+            const sides = 6;
+            for (let s = 0; s <= sides; s++) {
+              const ang = (s / sides) * Math.PI * 2;
+              const px = Math.cos(ang) * radius;
+              const py = Math.sin(ang) * radius;
+              if (s === 0) vCtx.moveTo(px, py);
+              else vCtx.lineTo(px, py);
+            }
+            vCtx.stroke();
+            vCtx.restore();
+          }
+        }
+
+        // 3. Tia đèn Laser quét sân khấu từ 2 góc trên
+        const beamCount = vjMode === 0 ? 5 : 3;
+        for (let i = 0; i < beamCount; i++) {
+          const fromLeft = i % 2 === 0;
+          const originX = fromLeft ? w * 0.12 : w * 0.88;
+          const originY = -20;
+          const sweep = Math.sin(t * (0.9 + i * 0.35) + i * 1.7) * 0.72;
+          const baseAngle = fromLeft ? Math.PI * 0.32 : Math.PI * 0.68;
+          const angle = baseAngle + sweep;
+          const len = Math.hypot(w, h) * 1.1;
+          const spread = 0.055 + (vjMode === 0 ? beatPulse * 0.03 : 0);
+
+          const [r, g, b] = CLUB_COLORS[(i + Math.floor(t * 0.6)) % CLUB_COLORS.length];
+          const beamAlpha = (vjMode === 0 ? 0.17 + beatPulse * 0.1 : 0.1) * (hasVideo ? 0.85 : 1);
+
+          const grad = vCtx.createLinearGradient(
+            originX,
+            originY,
+            originX + Math.cos(angle) * len,
+            originY + Math.sin(angle) * len
+          );
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${beamAlpha})`);
+          grad.addColorStop(0.75, `rgba(${r}, ${g}, ${b}, ${beamAlpha * 0.25})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+          vCtx.fillStyle = grad;
+          vCtx.beginPath();
+          vCtx.moveTo(originX, originY);
+          vCtx.lineTo(originX + Math.cos(angle - spread) * len, originY + Math.sin(angle - spread) * len);
+          vCtx.lineTo(originX + Math.cos(angle + spread) * len, originY + Math.sin(angle + spread) * len);
+          vCtx.closePath();
+          vCtx.fill();
+        }
+      }
+
+      requestAnimationFrame(drawVJ);
+    })();    
   </script>
 </body>
 </html>
