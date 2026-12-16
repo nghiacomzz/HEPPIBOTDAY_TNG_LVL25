@@ -1336,6 +1336,57 @@
   </div>
 
   <!-- NAVBAR -->
+  <style>
+    .navbar .nav-container {
+      max-width: 1440px !important;
+      padding: 10px 16px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      flex-wrap: nowrap !important;
+    }
+    .navbar .brand {
+      font-size: 1.05rem !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    .navbar .nav-links {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      flex-wrap: nowrap !important;
+    }
+    .navbar .nav-links a {
+      font-size: 0.82rem !important;
+      padding: 6px 8px !important;
+      white-space: nowrap !important;
+    }
+    .navbar .nav-actions {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      flex-wrap: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    .navbar .nav-actions .btn-sm {
+      padding: 6px 10px !important;
+      font-size: 0.78rem !important;
+      white-space: nowrap !important;
+    }
+    @media (max-width: 960px) {
+      .navbar .nav-container {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+      }
+      .navbar .nav-links {
+        flex-wrap: wrap !important;
+        order: 3 !important;
+        width: 100% !important;
+      }
+    }
+  </style>
   <header class="navbar">
     <div class="nav-container">
       <a href="#chuc-mung" class="brand">🎂 <span>TNG LVL 25</span></a>
