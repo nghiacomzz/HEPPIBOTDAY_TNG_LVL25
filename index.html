@@ -1669,14 +1669,14 @@
         tag: '4437',
         category: 'Hài Hước',
         title: 'Khoảnh Khắc 4437',
-        caption: 'Biểu cảm nghìn năm có một, lưu truyền muôn đời trong nhóm chat.'
+        caption: 'Bắt gặp thanh niên đang thay quần thì bị moraphelious quay lén trong vlog tỉ view.'
       },
       {
         src: './4.png',
-        tag: 'CUTE',
-        category: 'Cute',
-        title: 'Đáng Yêu Hết Phần Thiên Hạ',
-        caption: 'Bình thường tấu hài chứ lúc nghiêm túc ai cũng nghĩ mình bị bờ lụt.'
+        tag: 'Top 1',
+        category: 'Top 1',
+        title: 'Top 1 Pícaball Đại Nam Univer',
+        caption: 'Huy chương vàng giải đấu pícaball với giải thưởng "siêu khủng".'
       },
       {
         src: './5.png',
@@ -2141,7 +2141,8 @@
       const maxX = Math.max(20, gameArena.clientWidth - 62);
       const x = Math.random() * maxX;
       let y = -45;
-      const speed = 2.6 + Math.random() * 2.4;
+      // Tốc độ rơi tính theo pixel/giây (chậm và đều trên mọi màn hình 60Hz - 165Hz)
+      const speedPerSec = 105 + Math.random() * 65;
 
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
@@ -2159,12 +2160,15 @@
 
       gameArena.appendChild(el);
 
-      function fall() {
+      let lastTime = performance.now();
+      function fall(now) {
         if (!alive || !gameRunning) {
           el.remove();
           return;
         }
-        y += speed;
+        const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+        lastTime = now;
+        y += speedPerSec * dt;
         el.style.top = `${y}px`;
         if (y > gameArena.clientHeight + 20) {
           alive = false;
