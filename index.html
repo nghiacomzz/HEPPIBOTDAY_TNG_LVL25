@@ -1342,6 +1342,66 @@
       -webkit-user-drag: none;
       will-change: transform;
     }
+  /* === BỆ HỨNG DI CHUYỂN THEO CHUỘT TRONG MINI-GAME === */
+    #game-arena {
+      touch-action: none;
+    }
+
+    .game-item {
+      pointer-events: none !important;
+    }
+
+    .game-catcher {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      width: 140px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00f0ff, #ff2a85);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.8), 0 0 28px rgba(255, 42, 133, 0.55);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #0b0b16;
+      user-select: none;
+    }
+
+    .game-catcher.hit-good {
+      animation: catcherGood 0.22s ease;
+    }
+
+    .game-catcher.hit-bad {
+      animation: catcherBad 0.28s ease;
+    }
+
+    @keyframes catcherGood {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.14, 1.25); box-shadow: 0 0 28px #22c55e; }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes catcherBad {
+      0% { transform: translateX(0); background: #ef4444; }
+      30% { transform: translateX(-7px); box-shadow: 0 0 28px #ef4444; }
+      70% { transform: translateX(7px); }
+      100% { transform: translateX(0); }
+    }
+
+    @media (max-width: 680px) {
+      .game-catcher {
+        width: 92px;
+        height: 20px;
+      }
+    }  
   </style>
 </head>
 <body>
@@ -2152,45 +2212,123 @@
       setTimeout(() => el.remove(), 750);
     }
 
+    function getGameCatcher() {
+      let catcher = document.getElementById('game-catcher');
+      if (!catcher) {
+        catcher = document.createElement('div');
+        catcher.id = 'game-catcher';
+        catcher.className = 'game-catcher';
+        catcher.textContent = 'HỨNG';
+        gameArena.appendChild(catcher);
+
+        const initX = Math.max(6, (gameArena.clientWidth - (catcher.offsetWidth || 112)) / 2);
+        catcher.style.left = `${initX}px`;
+
+        if (!window.__catcherEventsBound) {
+          window.__catcherEventsBound = true;
+
+          const moveCatcher = (clientX) => {
+            if (!gameRunning) return;
+            const c = document.getElementById('game-catcher');
+            if (!c) return;
+            const rect = gameArena.getBoundingClientRect();
+            const cWidth = c.offsetWidth || 112;
+            let newX = clientX - rect.left - cWidth / 2;
+            newX = Math.max(6, Math.min(rect.width - cWidth - 6, newX));
+            c.style.left = `${newX}px`;
+          };
+
+          // Điều khiển bằng chuột trên máy tính
+          window.addEventListener('mousemove', (e) => moveCatcher(e.clientX));
+
+          // Điều khiển bằng ngón tay trên điện thoại
+          gameArena.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
+            if (e.touches[0]) moveCatcher(e.touches[0].clientX);
+          }, { passive: true });
+
+          gameArena.addEventListener('touchmove', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            if (e.touches[0]) moveCatcher(e.touches[0].clientX);
+          }, { passive: false });
+        }
+      }
+      catcher.style.opacity = '1';
+      return catcher;
+    }
+
     function spawnGameItem() {
       if (!gameRunning) return;
+      const catcher = getGameCatcher();
       const itemData = pickRandomItem();
       const el = document.createElement('div');
-      el.className = 'game-item';
-      el.textContent = itemData.emoji;
+      el.className = itemData.points < 0 ? 'game-item bad-item' : 'game-item';
 
-      const maxX = Math.max(20, gameArena.clientWidth - 62);
+      if (itemData.img) {
+        const img = document.createElement('img');
+        img.src = itemData.img;
+        img.alt = '';
+        img.draggable = false;
+        img.onerror = () => { el.textContent = itemData.emoji; };
+        el.appendChild(img);
+      } else {
+        el.textContent = itemData.emoji;
+      }
+
+      const maxX = Math.max(16, gameArena.clientWidth - 56);
       const x = Math.random() * maxX;
       let y = -45;
-      // Tốc độ rơi tính theo pixel/giây (chậm và đều trên mọi màn hình 60Hz - 165Hz)
-      const speedPerSec = 105 + Math.random() * 65;
+      // Tốc độ rơi tính theo pixel/giây
+      const speedPerSec = 165 + Math.random() * 85;
 
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
-
-      let alive = true;
-      el.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        if (!alive || !gameRunning) return;
-        alive = false;
-        gameScore = Math.max(0, gameScore + itemData.points);
-        scoreEl.textContent = gameScore;
-        showFloatScore(x, Math.max(20, y), itemData.points, itemData.color);
-        el.remove();
-      });
-
       gameArena.appendChild(el);
 
+      let alive = true;
       let lastTime = performance.now();
+
       function fall(now) {
         if (!alive || !gameRunning) {
           el.remove();
+          if (!gameRunning && catcher) catcher.style.opacity = '0';
           return;
         }
+
         const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
         lastTime = now;
         y += speedPerSec * dt;
         el.style.top = `${y}px`;
+
+        // Kiểm tra vật rơi chạm vào bệ hứng
+        const itemW = el.offsetWidth || 40;
+        const itemH = el.offsetHeight || 40;
+        const catchLeft = catcher.offsetLeft;
+        const catchRight = catchLeft + (catcher.offsetWidth || 112);
+        const catchTop = catcher.offsetTop;
+        const catchBottom = catchTop + (catcher.offsetHeight || 22);
+
+        const isCaught =
+          y + itemH >= catchTop &&
+          y <= catchBottom &&
+          x + itemW >= catchLeft + 4 &&
+          x <= catchRight - 4;
+
+        if (isCaught) {
+          alive = false;
+          gameScore = Math.max(0, gameScore + itemData.points);
+          scoreEl.textContent = gameScore;
+          showFloatScore(x, Math.max(20, catchTop - 28), itemData.points, itemData.color);
+
+          catcher.classList.remove('hit-good', 'hit-bad');
+          void catcher.offsetWidth;
+          catcher.classList.add(itemData.points < 0 ? 'hit-bad' : 'hit-good');
+
+          el.remove();
+          return;
+        }
+
         if (y > gameArena.clientHeight + 20) {
           alive = false;
           el.remove();
@@ -2198,6 +2336,7 @@
         }
         requestAnimationFrame(fall);
       }
+
       requestAnimationFrame(fall);
     }
 
